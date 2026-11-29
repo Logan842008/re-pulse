@@ -16,7 +16,6 @@ const DEF := {
 	"fire": [-MOUSE_BUTTON_LEFT],
 	"scope": [-MOUSE_BUTTON_RIGHT],
 	"scoreboard": [KEY_TAB],
-	"ghost": [KEY_G],
 	"shoot": [KEY_SPACE],
 }
 
@@ -28,6 +27,7 @@ var sens := 1.0
 var tsens := 1.0
 var auto := true
 var _tt := -10000
+var _pad := false
 
 
 func _ready() -> void:
@@ -37,22 +37,23 @@ func _ready() -> void:
 	get_tree().root.window_input.connect(_sniff)
 	var mobile := OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
 	# ipads say they're macs
-	set_touch(mobile or OS.has_feature("web_macos") and DisplayServer.is_touchscreen_available())
+	_pad = mobile or OS.has_feature("web_macos") and DisplayServer.is_touchscreen_available()
+	set_touch(_pad)
 
 
-# tablets can have a keyboard and mouse too, so go with whatever was used last
+# tablets can have keyboards too, go with whatever was used last
 func _sniff(e: InputEvent) -> void:
 	if not auto or e.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	if e is InputEventScreenTouch:
+	if e is InputEventScreenTouch or e is InputEventScreenDrag:
 		_tt = Time.get_ticks_msec()
 		if not touch:
 			set_touch(true)
 		return
 	if not touch:
 		return
-	# browsers fire fake mouse events right after a tap
-	var fake := Time.get_ticks_msec() - _tt < 800
+	# fingers make mouse events too, so on phones only keys count
+	var fake := _pad or Time.get_ticks_msec() - _tt < 800
 	var kb := false
 	if e is InputEventKey:
 		var fo := get_viewport().gui_get_focus_owner()
@@ -151,13 +152,14 @@ func _apply() -> void:
 				InputMap.action_erase_event(a, ev)
 		for c: int in binds[a]:
 			var ev: InputEvent
+			# not -1 on mouse binds or every tap shoots
 			if c < 0:
 				ev = InputEventMouseButton.new()
 				ev.button_index = -c
 			else:
 				ev = InputEventKey.new()
 				ev.physical_keycode = c
-			ev.device = -1
+				ev.device = -1
 			InputMap.action_add_event(a, ev)
 	binds_changed.emit()
 

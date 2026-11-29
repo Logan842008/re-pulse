@@ -12,7 +12,7 @@ const CHARS := ["p", "b", "h", "d", "c", "e"]
 
 @export var speed := 6.6
 @export var walk_speed := 3.3
-@export var jump := 4.8
+@export var jump := 5.7
 @export var accel := 80.0
 @export var stop_accel := 120.0
 @export var air_accel := 18.0

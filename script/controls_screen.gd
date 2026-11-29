@@ -17,7 +17,8 @@ const PC3 := [
 	[["@scoreboard"], "Scoreboard"],
 	[["ESC"], "Pause"],
 	[["@fire", "/", "@scope"], "Next / previous player when spectating"],
-	[["@ghost"], "Ghost cam when spectating"],
+	[["@move_up", "@move_left", "@move_down", "@move_right"], "Fly around when spectating"],
+	[["@jump", "/", "@crouch"], "Fly up / down when spectating"],
 ]
 const PC2 := [
 	[["@move_up", "@move_left", "@move_down", "@move_right"], "Move"],
@@ -35,7 +36,8 @@ const MOB3 := [
 	[["SCORES"], "Scoreboard"],
 	[["MENU"], "Pause"],
 	[["PREV", "/", "NEXT"], "Switch player when spectating"],
-	[["GHOST"], "Fly around when spectating"],
+	[["LEFT SIDE"], "Fly around when spectating"],
+	[["UP", "/", "DOWN"], "Fly up / down when spectating"],
 ]
 const MOB2 := [
 	[["LEFT STICK"], "Move"],

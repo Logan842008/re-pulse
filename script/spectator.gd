@@ -89,20 +89,25 @@ func _process(delta: float) -> void:
 	if not on:
 		return
 	if Controls.live():
-		if Input.is_action_just_pressed("ghost"):
-			ghost = not ghost
-			if ghost:
-				_grab_angles()
-			elif not _pick(0):
-				ghost = true
+		# move = free cam, next / prev = back on a player
+		if not ghost and _moved():
+			ghost = true
+			_grab_angles()
 		elif Input.is_action_just_pressed("fire"):
 			_pick(0 if ghost else 1)
 		elif Input.is_action_just_pressed("scope"):
-			_pick(-1)
+			_pick(0 if ghost else -1)
 	if ghost:
 		_fly(delta)
 	else:
 		_follow(delta)
+
+
+static func _moved() -> bool:
+	for a in ["move_up", "move_down", "move_left", "move_right", "jump", "crouch"]:
+		if Input.is_action_just_pressed(a):
+			return true
+	return false
 
 
 func _follow(delta: float) -> void:

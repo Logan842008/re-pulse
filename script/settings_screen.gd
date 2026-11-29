@@ -16,7 +16,6 @@ const ROWS := [
 	["scoreboard", "Scoreboard"],
 	["fire", "Shoot (3D)"],
 	["scope", "Scope (3D)"],
-	["ghost", "Ghost cam"],
 	["shoot", "Shoot (2D)"],
 ]
 
