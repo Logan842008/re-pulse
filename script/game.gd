@@ -15,7 +15,7 @@ const PICKUP_SCENE := preload("res://scene/powerup.tscn")
 @export var heal_amount := 40
 @export var boost_time := 4.0
 @export var boost_bullets := 2
-@export var boost_spread_deg := 10.0
+@export var boost_spread := 10.0
 @export var pickup_interval := 8.0
 @export var max_pickups := 2
 
@@ -158,7 +158,7 @@ func request_shoot(origin: Vector2, dir: Vector2) -> void:
 
 func fan(dir: Vector2, bst: bool) -> Array:
 	var n := boost_bullets if bst else 1
-	var spread := deg_to_rad(boost_spread_deg)
+	var spread := deg_to_rad(boost_spread)
 	var out := []
 	for i in n:
 		out.append(dir.normalized().rotated((i - (n - 1) / 2.0) * spread))

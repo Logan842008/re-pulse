@@ -45,7 +45,6 @@ static func layout(is_3d: bool, spec := false) -> Array:
 		return [
 			["next", "fire", Vector2(-150, -215), 50.0, "NEXT", false],
 			["prev", "scope", Vector2(-285, -170), 38.0, "PREV", false],
-			["ghost", "ghost", Vector2(-280, -295), 38.0, "GHOST", false],
 			["up", "jump", Vector2(-60, -350), 34.0, "UP", false],
 			["down", "crouch", Vector2(-60, -260), 34.0, "DOWN", false],
 			["menu", "", Vector2(46, 46), 26.0, "MENU", false],
@@ -213,7 +212,7 @@ func _set_move(v: Vector2) -> void:
 
 
 func _release_all() -> void:
-	for a in MOVES + ["shoot", "fire", "scope", "jump", "crouch", "scoreboard", "ghost"]:
+	for a in MOVES + ["shoot", "fire", "scope", "jump", "crouch", "scoreboard"]:
 		Input.action_release(a)
 	_held.clear()
 	_pts.clear()

@@ -42,10 +42,6 @@ var _scope: Control
 var _recap: PanelContainer
 var _spec_lbl: Label
 var _spec_hint: Label
-var _col := Color(0, 0, 0, 0)
-var _rn := -1
-var _gw := 0
-var _rt := false
 
 
 func _ready() -> void:
@@ -202,11 +198,6 @@ func setup(game: Game3D) -> void:
 		_rows.append([s, row, bar])
 
 
-# so the grey shader is compiled before the first death
-func warm() -> void:
-	_gw = 3
-
-
 func capture() -> void:
 	if Controls.touch:
 		Controls.paused = false
@@ -298,8 +289,7 @@ func _process(delta: float) -> void:
 		_spec_lbl.text = "GHOST CAM" if sp.ghost else "SPECTATING  " + sp.target_name().to_upper()
 		_spec_hint.text = _spec_keys(sp.ghost)
 	_grey.material.set_shader_parameter("amount", _grey_amt)
-	_grey.visible = _grey_amt > 0.0 or _gw > 0
-	_gw -= 1
+	_grey.visible = _grey_amt > 0.0
 	_hp_lbl.text = str(hp)
 	_hp_lbl.modulate = ACCENT if hp <= _game.max_hp * 0.3 else WHITE
 	_hp_bar.max_value = _game.max_hp
@@ -311,17 +301,12 @@ func _process(delta: float) -> void:
 		r[2].value = _game.hp[r[0]]
 		r[1].modulate.a = 1.0 if _game.is_alive(r[0]) else 0.35
 	var col := Network.color_of(who)
-	# overrides relayout the labels, only do it on change
-	if col != _col:
-		_col = col
-		_fill.bg_color = col
-		for sb in _bord:
-			sb.border_color = col
-		_gl.add_theme_color_override("font_color", col)
-		_ml.add_theme_color_override("font_shadow_color", Color(col, 0.55))
-	if _game.round_num != _rn:
-		_rn = _game.round_num
-		_round_lbl.text = "ROUND %d   ·   FIRST TO %d   ·   %s" % [_rn, _game.wins_needed(), _versus(me)]
+	_fill.bg_color = col
+	for sb in _bord:
+		sb.border_color = col
+	_gl.add_theme_color_override("font_color", col)
+	_ml.add_theme_color_override("font_shadow_color", Color(col, 0.55))
+	_round_lbl.text = "ROUND %d   ·   FIRST TO %d   ·   %s" % [_game.round_num, _game.wins_needed(), _versus(me)]
 
 	var w: int = _game.gun[who]
 	var left: int = _game.ammo[who]
@@ -340,9 +325,6 @@ func _process(delta: float) -> void:
 	_aim_view()
 	if _game.is_alive(me) or _game.match_over:
 		_recap.hide()
-	if Controls.touch != _rt:
-		_place_recap(Controls.touch)
-	_recap.pivot_offset = Vector2.ZERO if _rt else _recap.size
 	_hit_t = maxf(_hit_t - delta, 0.0)
 	_hit.visible = _hit_t > 0.0
 	_hurt_t = maxf(_hurt_t - delta, 0.0)
@@ -353,7 +335,7 @@ func _spec_keys(g: bool) -> String:
 	var k := func(a: String) -> String: return Controls.key_names(a)[0]
 	if g:
 		return "%s %s %s %s fly   ·   %s up   ·   %s down   ·   %s back to players" % [k.call("move_up"), k.call("move_left"), k.call("move_down"), k.call("move_right"), k.call("jump"), k.call("crouch"), k.call("fire")]
-	return "%s next   ·   %s previous   ·   %s ghost cam" % [k.call("fire"), k.call("scope"), k.call("ghost")]
+	return "%s next   ·   %s previous   ·   %s %s %s %s to fly around" % [k.call("fire"), k.call("scope"), k.call("move_up"), k.call("move_left"), k.call("move_down"), k.call("move_right")]
 
 
 func _versus(me: int) -> String:
@@ -459,24 +441,9 @@ func _build_combat() -> void:
 	_recap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_recap.hide()
 	root.add_child(_recap)
+	# top left, clear of the phone buttons
 	_recap.scale = Vector2.ONE * 0.85
-	_place_recap(Controls.touch)
-
-
-# out of the middle. touch has buttons on the right so top left there
-func _place_recap(tc: bool) -> void:
-	_rt = tc
-	var a := 0.0 if tc else 1.0
-	_recap.anchor_left = a
-	_recap.anchor_right = a
-	_recap.anchor_top = a
-	_recap.anchor_bottom = a
-	_recap.grow_horizontal = Control.GROW_DIRECTION_END if tc else Control.GROW_DIRECTION_BEGIN
-	_recap.grow_vertical = Control.GROW_DIRECTION_END if tc else Control.GROW_DIRECTION_BEGIN
-	_recap.offset_left = 24.0 if tc else 0.0
-	_recap.offset_top = 92.0 if tc else 0.0
-	_recap.offset_right = 0.0 if tc else -24.0
-	_recap.offset_bottom = 0.0 if tc else -124.0
+	_recap.position = Vector2(24, 92)
 
 
 func _aim_view() -> void:

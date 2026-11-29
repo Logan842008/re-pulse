@@ -5,7 +5,7 @@ const WALL_LAYER := 1
 
 @export var speed := 260.0
 @export var fire_delay := 0.3
-@export var boost_fire_delay := 0.25
+@export var boost_delay := 0.25
 @export var muzzle_dist := 34.0
 @export var aim_len := 1300.0
 
@@ -101,7 +101,7 @@ func _physics_process(delta: float) -> void:
 	_stamp()
 
 	if Input.is_action_pressed("shoot") and _cd <= 0.0:
-		_cd = boost_fire_delay if game.is_boosted(slot) else fire_delay
+		_cd = boost_delay if game.is_boosted(slot) else fire_delay
 		_shoot()
 
 

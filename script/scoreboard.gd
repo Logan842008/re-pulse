@@ -29,7 +29,6 @@ var _es := false
 var _feed: VBoxContainer
 var _nl: Label
 var _net_t := 0.0
-var _cc := Color(0, 0, 0, 0)
 
 
 func _init(g: Node, ore: Callable, ol: Callable) -> void:
@@ -79,10 +78,7 @@ func _process(delta: float) -> void:
 	_round_lbl.text = "ROUND %d" % game.round_num
 	var t: float = game.countdown if game.countdown > 0.0 else game.round_t
 	_clock.text = "%d:%02d" % [int(t) / 60, int(t) % 60]
-	var cc := GOLD if game.countdown > 0.0 else WHITE
-	if cc != _cc:
-		_cc = cc
-		_clock.add_theme_color_override("font_color", cc)
+	_clock.add_theme_color_override("font_color", GOLD if game.countdown > 0.0 else WHITE)
 	for tl: Array in _tiles:
 		var alive: bool = game.is_alive(tl[0])
 		tl[1].modulate = Color.WHITE if alive else Color(0.75, 0.75, 0.75, 0.45)
@@ -383,7 +379,12 @@ func _by_wins(a: int, b: int) -> bool:
 	var wb: int = game.scores[Network.team_of(b)]
 	if wa != wb:
 		return wa > wb
-	return game.ms.stats[a][MatchStats.K] > game.ms.stats[b][MatchStats.K]
+	# tie on wins, higher score first
+	var sa := MatchStats.score(game.ms.stats[a])
+	var sb := MatchStats.score(game.ms.stats[b])
+	if sa != sb:
+		return sa > sb
+	return a < b
 
 
 func _head_row(cols: Array) -> HBoxContainer:
@@ -493,12 +494,7 @@ func _fill_end(me: int) -> void:
 	var ffa := Network.mode == "ffa"
 	var rows := _everyone()
 	rows.sort_custom(func(a: int, b: int) -> bool: return MatchStats.score(game.ms.stats[a]) > MatchStats.score(game.ms.stats[b]))
-	var mine: int = game.scores[_mine()]
-	var best := 0
-	for s: int in _everyone():
-		if Network.team_of(s) != _mine():
-			best = maxi(best, game.scores[Network.team_of(s)])
-	var won: bool = mine >= game.wins_needed()
+	var won: bool = game.scores[_mine()] >= game.wins_needed()
 
 	if ffa:
 		var order := _everyone()
@@ -508,15 +504,10 @@ func _fill_end(me: int) -> void:
 		_label(v, 20, Network.color_of(me).lightened(0.25), HEAD).text = ORD[place - 1] + " PLACE"
 		v.add_child(_standings(order, me))
 	else:
-		var head := HBoxContainer.new()
-		head.alignment = BoxContainer.ALIGNMENT_CENTER
-		head.add_theme_constant_override("separation", 36)
-		v.add_child(head)
-		_label(head, 76, Network.side_color(_mine()).lightened(0.15)).text = str(mine)
-		var word := _label(head, 58, WHITE, BIG)
-		word.text = "VICTORY" if won else "DEFEAT"
-		word.size_flags_vertical = SIZE_SHRINK_CENTER
-		_label(head, 76, _best_color(best)).text = str(best)
+		var wt := _mine() if won else _theirs()
+		_label(v, 58, WHITE, BIG).text = "VICTORY" if won else "DEFEAT"
+		_label(v, 20, Network.side_color(wt).lightened(0.25), HEAD).text = Network.side_name(wt).to_upper() + " WINS"
+		v.add_child(_teams(me))
 	var tag := _label(v, 13, WHITE, HEAD)
 	tag.text = "SCOREBOARD"
 	var line := ColorRect.new()
@@ -585,34 +576,79 @@ func _standings(order: Array, me: int) -> HBoxContainer:
 	row.add_theme_constant_override("separation", 10)
 	for i in order.size():
 		var s: int = order[i]
-		var c := Network.color_of(s)
-		var p := PanelContainer.new()
-		var sb := _box(Color(c.darkened(0.3 if s == me else 0.5), 0.85), Color(0, 0, 0, 0))
-		if s == me:
-			_glow(sb, c)
-		p.add_theme_stylebox_override("panel", sb)
-		p.custom_minimum_size = Vector2(118, 0)
-		row.add_child(p)
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 2)
-		p.add_child(col)
-		_label(col, 14, GOLD if i == 0 else Color(WHITE, 0.75), HEAD).text = ORD[i]
-		var pic := _portrait(s, 44, s == me)
-		pic.size_flags_horizontal = SIZE_SHRINK_CENTER
-		col.add_child(pic)
-		_label(col, 16, WHITE).text = Network.name_of(s)
 		var w: int = game.scores[Network.team_of(s)]
-		_label(col, 26, c.lightened(0.3)).text = str(w)
-		_label(col, 11, Color(WHITE, 0.55)).text = "ROUND WIN" if w == 1 else "ROUND WINS"
+		row.add_child(_card(s, me, ORD[i], i == 0, false, str(w), "ROUND WIN" if w == 1 else "ROUND WINS"))
 	return row
 
 
-func _best_color(best: int) -> Color:
-	for s: int in _everyone():
-		var t := Network.team_of(s)
-		if t != _mine() and game.scores[t] == best:
-			return Network.side_color(t).lightened(0.15)
-	return WHITE
+# top score in 2v2 is mvp
+func _teams(me: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	var st: Array = game.ms.stats
+	var all := _everyone()
+	all.sort_custom(func(a: int, b: int) -> bool:
+		var sa := MatchStats.score(st[a])
+		var sb := MatchStats.score(st[b])
+		return sa > sb or sa == sb and st[a][MatchStats.K] > st[b][MatchStats.K])
+	var top: int = all[0] if Network.mode == "2v2" else -1
+	var win := _mine() if game.scores[_mine()] >= game.wins_needed() else _theirs()
+	for s: int in all.filter(_ally):
+		row.add_child(_side_card(s, me, top, win))
+	var mid := VBoxContainer.new()
+	mid.custom_minimum_size = Vector2(110, 0)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(mid)
+	var sc := HBoxContainer.new()
+	sc.alignment = BoxContainer.ALIGNMENT_CENTER
+	sc.add_theme_constant_override("separation", 8)
+	mid.add_child(sc)
+	_label(sc, 44, Network.side_color(_mine()).lightened(0.15)).text = str(game.scores[_mine()])
+	_label(sc, 30, Color(WHITE, 0.45)).text = ":"
+	_label(sc, 44, Network.side_color(_theirs()).lightened(0.15)).text = str(game.scores[_theirs()])
+	_label(mid, 11, Color(WHITE, 0.55)).text = "ROUND WINS"
+	for s: int in all.filter(func(o: int) -> bool: return not _ally(o)):
+		row.add_child(_side_card(s, me, top, win))
+	return row
+
+
+func _side_card(s: int, me: int, mvp: int, win: int) -> PanelContainer:
+	var r: Array = game.ms.stats[s]
+	# blank so the cards still line up
+	var tag := " "
+	var gold := false
+	if s == mvp:
+		tag = "MVP"
+		gold = true
+	elif mvp < 0 and Network.team_of(s) == win:
+		tag = "WINNER"
+		gold = true
+	return _card(s, me, tag, gold, gold, str(MatchStats.score(r)), "SCORE")
+
+
+func _card(s: int, me: int, top: String, gold: bool, edge: bool, big: String, cap: String) -> PanelContainer:
+	var c := Network.color_of(s)
+	var p := PanelContainer.new()
+	var sb := _box(Color(c.darkened(0.3 if s == me else 0.5), 0.85), Color(0, 0, 0, 0))
+	if s == me:
+		_glow(sb, c)
+	if edge:
+		sb.border_color = GOLD
+		sb.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size = Vector2(118, 0)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	p.add_child(col)
+	_label(col, 14, GOLD if gold else Color(WHITE, 0.75), HEAD).text = top
+	var pic := _portrait(s, 44, s == me)
+	pic.size_flags_horizontal = SIZE_SHRINK_CENTER
+	col.add_child(pic)
+	_label(col, 16, WHITE).text = Network.name_of(s)
+	_label(col, 26, c.lightened(0.3)).text = big
+	_label(col, 11, Color(WHITE, 0.55)).text = cap
+	return p
 
 
 func _button(txt: String, kind: StringName, cb: Callable) -> Button:
