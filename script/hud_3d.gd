@@ -32,6 +32,7 @@ var _round_lbl: Label
 var _ml: Label
 var _hit: Control
 var _hurt: ColorRect
+var _edge: EdgeGlow
 var _pause: Control
 var _rb: Button
 var _hint: Label
@@ -63,6 +64,8 @@ func _ready() -> void:
 	_hurt.color = Color(ACCENT, 0.0)
 	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_hurt)
+	_edge = EdgeGlow.new()
+	root.add_child(_edge)
 
 	_crosshair(root)
 
@@ -263,6 +266,10 @@ func hurt() -> void:
 	_hurt_t = 0.35
 
 
+func flash(col: Color) -> void:
+	_edge.flash(col)
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		pause()
@@ -325,6 +332,8 @@ func _process(delta: float) -> void:
 	_aim_view()
 	if _game.is_alive(me) or _game.match_over:
 		_recap.hide()
+	elif _recap.visible:
+		_place_recap()
 	_hit_t = maxf(_hit_t - delta, 0.0)
 	_hit.visible = _hit_t > 0.0
 	_hurt_t = maxf(_hurt_t - delta, 0.0)
@@ -441,9 +450,14 @@ func _build_combat() -> void:
 	_recap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_recap.hide()
 	root.add_child(_recap)
-	# top left, clear of the phone buttons
 	_recap.scale = Vector2.ONE * 0.85
-	_recap.position = Vector2(24, 92)
+
+
+# bottom right, on phones it sits left of the buttons
+func _place_recap() -> void:
+	var vp: Vector2 = get_child(0).size
+	var off := Vector2(340, 48) if Controls.touch else Vector2(24, 120)
+	_recap.position = vp - _recap.size * _recap.scale - off
 
 
 func _aim_view() -> void:

@@ -7,14 +7,25 @@ var buf := []
 var off := 0.0
 var jit := 0.0
 var n := 0
+var _lo := INF
+var _lo_t := 0
 
 
 func push(t: int, d: Array) -> void:
-	var o := float(Time.get_ticks_msec() - t)
+	var now := Time.get_ticks_msec()
+	var o := float(now - t)
 	if n == 0 or o < off:
 		off = o
 	else:
 		off += 0.02
+	# when they hitch their clock falls behind for good. if a whole second
+	# stays way above the old offset just jump to it
+	_lo = minf(_lo, o)
+	if now - _lo_t >= 1000:
+		if _lo > off + 30.0:
+			off = _lo
+		_lo = INF
+		_lo_t = now
 	n += 1
 	jit = lerpf(jit, o - off, 0.05)
 	if not buf.is_empty() and t <= buf[-1][0]:
