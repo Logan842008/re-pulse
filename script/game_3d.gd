@@ -487,6 +487,7 @@ func _sync_hp(slot: int, value: int, by: int, zone: int) -> void:
 		var p := _of(slot)
 		if slot == msl:
 			Sfx.play("heal", -2.0)
+			hud.flash(EdgeGlow.HEAL)
 		elif p:
 			Sfx.at3d("heal", p.global_position + Vector3(0, 1, 0), -8.0)
 	hp[slot] = value
@@ -502,9 +503,11 @@ func _rpc_kill(by: int, victim: int, w: int, head: bool, taken: Array, dealt: Ar
 
 @rpc("authority", "call_local", "reliable")
 func _sync_gun(slot: int, w: int, left: int) -> void:
-	if w != gun[slot] and w != 0:
+	# new gun or a refill, shooting only ever lowers ammo
+	if w != 0 and (w != gun[slot] or left >= ammo[slot]):
 		if slot == Network.my_slot():
 			hud.show_msg(Weapons.LIST[w]["name"], 1.0)
+			hud.flash(EdgeGlow.GUN)
 			Sfx.play("pickup", -2.0)
 		elif _of(slot):
 			Sfx.at3d("pickup", _of(slot).global_position + Vector3(0, 1, 0), -8.0)

@@ -49,7 +49,7 @@ func _rebuild() -> void:
 		return
 	_vis = Node3D.new()
 	add_child(_vis)
-	var col := Color("4be07a") if kind == HEALTH else Color("ffcc33")
+	var col := EdgeGlow.HEAL if kind == HEALTH else EdgeGlow.GUN
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = col
 	mat.emission_enabled = true

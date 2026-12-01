@@ -426,6 +426,11 @@ func _tab_row(s: int, cols: Array, ally: bool) -> PanelContainer:
 				n.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 				n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 				n.size_flags_vertical = SIZE_EXPAND_FILL
+				if s == 0 and Network.roster.size() > 1:
+					var h := _label(who, 11, Color(WHITE, 0.5))
+					h.text = "HOST"
+					h.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+					h.size_flags_vertical = SIZE_EXPAND_FILL
 			"K":
 				_cell(r, str(st[MatchStats.K]), c[1], 18, WHITE)
 			"D":
@@ -443,7 +448,9 @@ func _tab_row(s: int, cols: Array, ally: bool) -> PanelContainer:
 				ic.tooltip_text = Weapons.LIST[game.gun[s]]["name"]
 				r.add_child(ic)
 			"PING":
-				_cell(r, "HOST" if s == 0 else str(game.ms.pings[s]), c[1], 16, Color(WHITE, 0.7))
+				# host's ping is just the lag between you and them
+				var pg: int = game.ms.pings[Network.my_slot() if s == 0 else s]
+				_cell(r, str(pg), c[1], 16, Color(WHITE, 0.7))
 	return p
 
 
@@ -581,7 +588,7 @@ func _standings(order: Array, me: int) -> HBoxContainer:
 	return row
 
 
-# top score in 2v2 is mvp
+# 2v2 mvp is the top score on your own team, win or lose
 func _teams(me: int) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -592,9 +599,10 @@ func _teams(me: int) -> HBoxContainer:
 		var sa := MatchStats.score(st[a])
 		var sb := MatchStats.score(st[b])
 		return sa > sb or sa == sb and st[a][MatchStats.K] > st[b][MatchStats.K])
-	var top: int = all[0] if Network.mode == "2v2" else -1
+	var mine := all.filter(_ally)
+	var top: int = mine[0] if Network.mode == "2v2" else -1
 	var win := _mine() if game.scores[_mine()] >= game.wins_needed() else _theirs()
-	for s: int in all.filter(_ally):
+	for s: int in mine:
 		row.add_child(_side_card(s, me, top, win))
 	var mid := VBoxContainer.new()
 	mid.custom_minimum_size = Vector2(110, 0)

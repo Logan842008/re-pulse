@@ -421,6 +421,7 @@ func _sync_boost(slot: int, secs: float) -> void:
 	if secs > 0.0:
 		if slot == Network.my_slot():
 			Sfx.play("boost", -2.0)
+			hud.flash(EdgeGlow.GUN)
 		elif _of(slot):
 			Sfx.at2d("boost", _of(slot).global_position, -8.0)
 
@@ -466,6 +467,7 @@ func _hp_sound(slot: int, value: int, was: int) -> void:
 	elif value > was:
 		if slot == Network.my_slot():
 			Sfx.play("heal", -2.0)
+			hud.flash(EdgeGlow.HEAL)
 		elif p:
 			Sfx.at2d("heal", p.global_position, -8.0)
 

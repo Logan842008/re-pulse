@@ -14,6 +14,7 @@ var _grey: ColorRect
 var _grey_amt := 0.0
 var _board: Scoreboard
 var _touch: TouchControls
+var _edge: EdgeGlow
 
 @onready var mnl: Label = %YouName
 @onready var my_hp: ProgressBar = %YouHealth
@@ -37,6 +38,9 @@ func _ready() -> void:
 	_grey.hide()
 	$Root.add_child(_grey)
 	$Root.move_child(_grey, 0)
+	_edge = EdgeGlow.new()
+	$Root.add_child(_edge)
+	$Root.move_child(_edge, 1)
 	ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	leave_btn.pressed.connect(leave_pressed.emit)
 	rb.pressed.connect(rematch_pressed.emit)
@@ -99,6 +103,10 @@ func setup(game: Game) -> void:
 func show_msg(txt: String, secs := 0.0) -> void:
 	ml.text = txt
 	_msg_t = secs
+
+
+func flash(col: Color) -> void:
+	_edge.flash(col)
 
 
 func feed(by: int, victim: int) -> void:
